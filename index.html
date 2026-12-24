@@ -2,155 +2,144 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" href="noraos-icon.png" type="image/png">
-<title>NoraOS — Welcome</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-    /* GLOBAL RESET */
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family: Tahoma, sans-serif;
-    }
-
-    body {
-        background: #ffffff;
-        color: #000000;
-        text-align: center;
-        padding: 60px 20px;
-    }
-
-    /* NAVIGATION */
-    nav {
-        width: 100%;
-        max-width: 900px;
-        margin: 0 auto 60px auto;
-        display: flex;
-        justify-content: center;
-        gap: 40px;
-        font-size: 15px;
-    }
-
-    nav a {
-        text-decoration: none;
-        color: #000;
-        padding-bottom: 4px;
-        border-bottom: 2px solid transparent;
-        transition: 0.2s;
-    }
-
-    nav a:hover {
-        border-bottom: 2px solid #3A7AFE;
-    }
-
-    /* MAIN TITLE */
-    h1 {
-        font-size: 48px;
-        margin-bottom: 10px;
-        letter-spacing: -0.5px;
-    }
-
-    p.subtitle {
-        font-size: 18px;
-        color: #444;
-        margin-bottom: 40px;
-    }
-
-    /* BUTTONS */
-    .btn-container {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        width: 100%;
-        max-width: 360px;
-        margin: 0 auto;
-    }
-
-    .btn {
-        padding: 16px;
-        border-radius: 10px;
-        border: 1px solid #dcdcdc;
-        background: #f7f7f7;
-        font-size: 16px;
-        cursor: pointer;
-        transition: 0.25s;
-        text-decoration: none;
-        color: #000;
-        display: block;
-    }
-
-    .btn:hover {
-        background: #e9f0ff;
-        border-color: #3A7AFE;
-        transform: translateY(-2px);
-    }
-
-    /* FOOTER */
-    footer {
-        margin-top: 80px;
-        font-size: 13px;
-        color: #777;
-    }
-
-    /* --- SUBTLE ARG MICRO-GLITCHES (FRIENDLY VERSION) --- */
-
-    /* Button text flicker */
-    .btn:hover span {
-        animation: flicker 0.15s steps(2, end);
-    }
-
-    @keyframes flicker {
-        0% { opacity: 1; }
-        50% { opacity: 0.6; }
-        100% { opacity: 1; }
-    }
-
-    /* Hidden system message (appears only on long hover) */
-    #sysmsg {
-        opacity: 0;
-        transition: opacity 1.5s ease;
-        font-size: 12px;
-        margin-top: 25px;
-        color: #3A7AFE;
-    }
-
-    .btn-container:hover + #sysmsg {
-        opacity: 1;
-    }
-
-    /* Footer micro-change */
-    footer:hover::after {
-        content: " • System Status: Stable";
-        color: #3A7AFE;
-    }
-
-</style>
+<title>NoraOS — Welcome</title>
+<link rel="icon" href="noraos-icon.png" type="image/png">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
-<nav>
-    <a href="index.html">Home</a>
-    <a href="about.html">About</a>
-    <a href="support.html">Support</a>
-</nav>
+<div class="osd osd-tl" aria-hidden="true">PLAY ▶</div>
+<div class="osd osd-tr" aria-hidden="true">SP</div>
+<div class="osd osd-bl" aria-hidden="true" id="counter">0:00:00</div>
+<div class="osd osd-br" aria-hidden="true" id="date"></div>
 
-<h1>Welcome to NoraOS</h1>
-<p class="subtitle">Your friendly, modern operating system experience.</p>
+<main>
+    <nav>
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="about.html">About</a>
+        <a href="support.html">Support</a>
+    </nav>
 
-<div class="btn-container">
-    <a class="btn" href="#"><span>Download NoraOS</span></a>
-    <a class="btn" href="about.html"><span>Learn About NoraOS</span></a>
-    <a class="btn" href="support.html"><span>Report an Issue</span></a>
-</div>
+    <h1>Welcome to NoraOS</h1>
+    <p class="subtitle">Your friendly, modern operating system experience.</p>
+    <div class="stripes" aria-hidden="true"></div>
 
-<footer>
-    © <span id="year"></span> NoraOS — Designed for everyone.
-</footer>
+    <div class="btn-container">
+        <a class="btn" href="#"><span>Download NoraOS</span></a>
+        <a class="btn" href="about.html"><span>Learn About NoraOS</span></a>
+        <a class="btn" href="support.html"><span>Report an Issue</span></a>
+    </div>
+    <p id="sysmsg">Please do not rewind.</p>
+
+    <footer>© <span id="year"></span> NoraOS — Designed for everyone.</footer>
+</main>
+
+<div class="scanlines" aria-hidden="true"></div>
+<canvas id="vhs" aria-hidden="true"></canvas>
 
 <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-</script>
+const $ = id => document.getElementById(id);
+const now = new Date();
+$("year").textContent = now.getFullYear();
+$("date").textContent = now.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }).toUpperCase();
 
+const start = Date.now();
+setInterval(() => {
+    const s = Math.floor((Date.now() - start) / 1000);
+    const pad = n => String(n).padStart(2, "0");
+    $("counter").textContent = `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}, 1000);
+
+/* Worn tape shader */
+(() => {
+    const canvas = $("vhs");
+    const gl = canvas.getContext("webgl");
+    if (!gl) return; // CSS scanlines still show
+
+    const vert = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+    const frag = `
+    precision mediump float;
+    uniform vec2 res;
+    uniform float t;
+
+    float hash(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+    }
+
+    void main() {
+        vec2 uv = gl_FragCoord.xy / res;
+        float frame = mod(floor(t * 24.0), 97.0);
+        float line = floor(gl_FragCoord.y / 2.0);
+        vec3 col = vec3(hash(gl_FragCoord.xy + frame * 17.0));
+        float a = 0.055;                                   // grain
+
+        // rolling tracking band
+        float d = abs(uv.y - fract(1.2 - t * 0.09));
+        float band = smoothstep(0.06, 0.0, d);
+        float tear = step(0.72, hash(vec2(floor(uv.x * 60.0 + hash(vec2(line, frame)) * 9.0), line + frame)));
+        a += band * tear * 0.28;
+
+        // head-switching noise along the bottom
+        float head = smoothstep(0.045, 0.0, uv.y);
+        a += head * step(0.45, hash(vec2(floor(uv.x * 40.0 + sin(line + t * 30.0) * 3.0), line + frame))) * 0.5;
+
+        // tape dropouts: short bright streaks
+        float row = hash(vec2(line, frame));
+        float x = hash(vec2(frame, line));
+        float drop = step(0.996, row) * step(x, uv.x) * step(uv.x, x + 0.08);
+        col = mix(col, vec3(1.0), drop);
+        a += drop * 0.6;
+
+        // chroma bleed and faded creases
+        float crease = smoothstep(0.012, 0.0, abs(uv.y - 0.31 - sin(t * 0.7) * 0.01))
+                     + smoothstep(0.006, 0.0, abs(uv.y - 0.74));
+        vec3 tint = 0.5 + 0.5 * cos(uv.y * 9.0 + t + vec3(0.0, 2.1, 4.2));
+        col = mix(col, tint, 0.35);
+        a += crease * 0.06;
+
+        a *= 0.92 + 0.08 * sin(t * 13.0);                  // flicker
+        gl_FragColor = vec4(col * a, a);
+    }`;
+
+    const prog = gl.createProgram();
+    [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]].forEach(([type, src]) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        gl.attachShader(prog, sh);
+    });
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+
+    const res = gl.getUniformLocation(prog, "res");
+    const time = gl.getUniformLocation(prog, "t");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function draw(ms) {
+        gl.uniform1f(time, ms / 1000);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function resize() {
+        canvas.width = Math.ceil(innerWidth / 1.5);   // softer and cheaper
+        canvas.height = Math.ceil(innerHeight / 1.5);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(res, canvas.width, canvas.height);
+        draw(0);
+    }
+    addEventListener("resize", resize);
+    resize();
+    if (!still) (function loop(ms) { draw(ms); requestAnimationFrame(loop); })(0);
+})();
+</script>
 </body>
 </html>
